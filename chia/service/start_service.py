@@ -16,7 +16,6 @@ from chia.protocols.outbound_message import NodeType
 from chia.protocols.shared_protocol import _rate_limits_v3, default_capabilities
 from chia.rpc.rpc_server import RpcApiProtocol, RpcServer, RpcServiceProtocol, start_rpc_server
 from chia.server.api_protocol import ApiMetadata, ApiProtocol
-from chia.server.chia_policy import set_chia_policy
 from chia.server.server import ChiaServer
 from chia.server.signal_handlers import SignalHandlers
 from chia.server.ssl_context import chia_ssl_ca_paths, private_ssl_ca_paths
@@ -64,6 +63,7 @@ class Service(Generic[_T_RpcServiceProtocol, _T_ApiProtocol, _T_RpcApiProtocol])
         connect_to_daemon: bool = True,
         max_request_body_size: int | None = None,
         override_capabilities: list[tuple[uint16, str]] | None = None,
+        connection_limit: int | None = None,
     ) -> None:
         if upnp_ports is None:
             upnp_ports = []
@@ -83,6 +83,7 @@ class Service(Generic[_T_RpcServiceProtocol, _T_ApiProtocol, _T_RpcApiProtocol])
         self.rpc_server: RpcServer[_T_RpcApiProtocol] | None = None
         self._network_id: str = network_id
         self.max_request_body_size = max_request_body_size
+        self._connection_limit = connection_limit
         self.reconnect_retry_seconds: int = 3
 
         self._log = logging.getLogger(service_name)
@@ -210,6 +211,7 @@ class Service(Generic[_T_RpcServiceProtocol, _T_ApiProtocol, _T_RpcApiProtocol])
                     await self._server.start(
                         prefer_ipv6=self.config.get("prefer_ipv6", False),
                         on_connect=self._on_connect_callback,
+                        connection_limit=self._connection_limit,
                     )
                     try:
                         self._advertised_port = self._server.get_port()
@@ -236,6 +238,7 @@ class Service(Generic[_T_RpcServiceProtocol, _T_ApiProtocol, _T_RpcApiProtocol])
                             service_config=self.service_config,
                             connect_to_daemon=self._connect_to_daemon,
                             max_request_body_size=self.max_request_body_size,
+                            connection_limit=self._connection_limit,
                         )
                 yield
             finally:
@@ -306,8 +309,6 @@ class Service(Generic[_T_RpcServiceProtocol, _T_ApiProtocol, _T_RpcApiProtocol])
         self.stop_requested.set()
 
 
-def async_run(coro: Coroutine[object, object, T], connection_limit: int | None = None) -> T:
+def async_run(coro: Coroutine[object, object, T]) -> T:
     with log_exceptions(log=log, message="fatal uncaught exception"):
-        if connection_limit is not None:
-            set_chia_policy(connection_limit)
         return asyncio.run(coro)

@@ -36,6 +36,7 @@ async def create_full_node_service(
     config: dict[str, Any],
     consensus_constants: ConsensusConstants,
     connect_to_daemon: bool = True,
+    connection_limit: int | None = None,
     override_capabilities: list[tuple[uint16, str]] | None = None,
 ) -> FullNodeService:
     service_config = config[SERVICE_NAME]
@@ -72,17 +73,23 @@ async def create_full_node_service(
         connect_to_daemon=connect_to_daemon,
         override_capabilities=override_capabilities,
         stub_metadata_for_type=StubMetadataRegistry,
+        connection_limit=connection_limit,
     )
 
 
-async def async_main(config: dict[str, Any], service_config: dict[str, Any], root_path: pathlib.Path) -> int:
+async def async_main(
+    config: dict[str, Any],
+    service_config: dict[str, Any],
+    root_path: pathlib.Path,
+    connection_limit: int | None = None,
+) -> int:
     network_id = service_config["selected_network"]
     overrides = service_config["network_overrides"]["constants"][network_id]
     update_testnet_overrides(network_id, overrides)
     updated_constants = replace_str_to_bytes(DEFAULT_CONSTANTS, **overrides)
     initialize_service_logging(service_name=SERVICE_NAME, config=config, root_path=root_path)
 
-    service = await create_full_node_service(root_path, config, updated_constants)
+    service = await create_full_node_service(root_path, config, updated_constants, connection_limit=connection_limit)
     async with SignalHandlers.manage() as signal_handlers:
         await service.setup_process_global_state(signal_handlers=signal_handlers)
         await service.run()
@@ -103,12 +110,14 @@ def main() -> int:
         target_peer_count = service_config.get("target_peer_count", 40) - service_config.get(
             "target_outbound_peer_count", 8
         )
-        if target_peer_count < 0:
-            target_peer_count = None
-        if not service_config.get("use_chia_loop_policy", True):
-            target_peer_count = None
+        # Leave headroom above the target inbound peer count for incoming handshakes.
+        connection_limit = (
+            target_peer_count + 100
+            if target_peer_count >= 0 and service_config.get("use_chia_loop_policy", True)
+            else None
+        )
         return async_run(
-            coro=async_main(config, service_config, root_path=root_path), connection_limit=target_peer_count
+            coro=async_main(config, service_config, root_path=root_path, connection_limit=connection_limit)
         )
 
 

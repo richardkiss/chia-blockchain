@@ -58,7 +58,7 @@ Read this for P2P websocket connections, TLS identity, peer lifecycle, handshake
 - `ChiaServer.connection_closed()` refuses to ban localhost, trusted peers, and exempt networks even when a lower layer requested a ban. Audit ban behavior at the server callback, not at the call site that passed `ban_time`.
 - `incoming_connection()` waits for `connection.wait_until_closed()` before returning the websocket response. Long-lived inbound requests therefore tie request lifetime to connection lifetime by design.
 - `Service.manage()` shutdown order is intentional: release UPnP in the background, cancel reconnect loop, close peer connections, close RPC, await `ChiaServer`, then await RPC. Reordering can leave reconnect or RPC paths racing against closed peer state.
-- `chia_policy.set_chia_policy()` mutates the process event-loop policy and wraps server creation with `PausableServer`. Connection limits are enforced at accept/pause level, separately from ChiaServer's node-type inbound slot limits.
+- `LimitedListener` reserves a connection slot before accepting a socket and holds it through TLS setup and connection teardown. This listener-local limit is separate from ChiaServer's node-type inbound slot limits.
 
 ## Peer Discovery And Address Book
 
