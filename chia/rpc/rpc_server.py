@@ -198,7 +198,9 @@ class RpcServer(Generic[_T_RpcApiProtocol]):
             prefer_ipv6=prefer_ipv6,
         )
 
-    async def start(self, self_hostname: str, rpc_port: uint16, max_request_body_size: int) -> None:
+    async def start(
+        self, self_hostname: str, rpc_port: uint16, max_request_body_size: int, connection_limit: int | None = None
+    ) -> None:
         if self.webserver is not None:
             raise RuntimeError("RpcServer already started")
         self.webserver = await WebServer.create(
@@ -208,6 +210,7 @@ class RpcServer(Generic[_T_RpcApiProtocol]):
             routes=[web.post(route, wrap_http_handler(func, route)) for (route, func) in self._get_routes().items()],
             ssl_context=self.ssl_context,
             prefer_ipv6=self.prefer_ipv6,
+            connection_limit=connection_limit,
         )
 
     def close(self) -> None:
@@ -523,6 +526,7 @@ async def start_rpc_server(
     service_config: dict[str, object],
     connect_to_daemon: bool = True,
     max_request_body_size: int | None = None,
+    connection_limit: int | None = None,
 ) -> RpcServer[_T_RpcApiProtocol]:
     """
     Starts an HTTP server with the following RPC methods, to be used by local clients to
@@ -544,7 +548,7 @@ async def start_rpc_server(
             prefer_ipv6=prefer_ipv6,
         )
         rpc_server.rpc_api.service._set_state_changed_callback(rpc_server.state_changed)
-        await rpc_server.start(self_hostname, rpc_port, max_request_body_size)
+        await rpc_server.start(self_hostname, rpc_port, max_request_body_size, connection_limit)
 
         if connect_to_daemon:
             rpc_server.connect_to_daemon(self_hostname, daemon_port)

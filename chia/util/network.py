@@ -17,6 +17,7 @@ from chia_rs.sized_bytes import bytes32
 from chia_rs.sized_ints import uint16
 
 from chia.util.ip_address import IPAddress
+from chia.util.limited_listener import LimitedListener
 from chia.util.task_referencer import create_referenced_task
 
 
@@ -38,6 +39,8 @@ class WebServer:
     _ssl_context: ssl.SSLContext | None = None
     _close_task: asyncio.Task[None] | None = None
     _prefer_ipv6: bool = False
+    _connection_limit: int | None = None
+    _listener: LimitedListener | None = None
 
     @classmethod
     async def create(
@@ -52,6 +55,7 @@ class WebServer:
         prefer_ipv6: bool = False,
         logger: logging.Logger = web_logger,
         start: bool = True,
+        connection_limit: int | None = None,
     ) -> WebServer:
         app = web.Application(client_max_size=max_request_body_size, logger=logger)
         runner = web.AppRunner(
@@ -68,6 +72,7 @@ class WebServer:
             scheme="https" if ssl_context is not None else "http",
             _ssl_context=ssl_context,
             _prefer_ipv6=prefer_ipv6,
+            _connection_limit=connection_limit,
         )
 
         self.add_routes(routes)
@@ -79,20 +84,37 @@ class WebServer:
 
     async def start(self) -> None:
         await self.runner.setup()
-        site = web.TCPSite(
-            self.runner,
-            self.hostname,
-            int(self.listen_port),
-            ssl_context=self._ssl_context,
-        )
-        await site.start()
+        if self._connection_limit is None:
+            site = web.TCPSite(
+                self.runner,
+                self.hostname,
+                int(self.listen_port),
+                ssl_context=self._ssl_context,
+            )
+            await site.start()
+            addresses = self.runner.addresses
+        else:
+            assert self.runner.server is not None
+            try:
+                self._listener = await LimitedListener.start(
+                    self.hostname,
+                    int(self.listen_port),
+                    self.runner.server,
+                    self._connection_limit,
+                    self._ssl_context,
+                    self.runner.app.logger,
+                )
+            except BaseException:
+                await self.runner.cleanup()
+                raise
+            addresses = [listener.getsockname() for listener in self._listener.sockets]
 
         #
         # On a dual-stack system, we want to get the (first) IPv4 port unless
         # prefer_ipv6 is set in which case we use the IPv6 port
         #
         if self.listen_port == 0:
-            self.listen_port = select_port(self._prefer_ipv6, self.runner.addresses)
+            self.listen_port = select_port(self._prefer_ipv6, addresses)
 
     def add_routes(self, routes: Iterable[web.RouteDef]) -> None:
         self.runner.app.add_routes(routes)
@@ -102,6 +124,8 @@ class WebServer:
         return f"{self.scheme}://{self.hostname}:{self.listen_port}/{path}"
 
     async def _close(self) -> None:
+        if self._listener is not None:
+            await self._listener.stop()
         await self.runner.shutdown()
         await self.runner.cleanup()
 

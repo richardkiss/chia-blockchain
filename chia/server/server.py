@@ -282,6 +282,7 @@ class ChiaServer:
         self,
         prefer_ipv6: bool,
         on_connect: ConnectionCallback | None = None,
+        connection_limit: int | None = None,
     ) -> None:
         if self.webserver is not None:
             raise RuntimeError("ChiaServer already started")
@@ -297,6 +298,7 @@ class ChiaServer:
                 ssl_context=self.ssl_context,
                 prefer_ipv6=prefer_ipv6,
                 logger=self.log,
+                connection_limit=connection_limit,
             )
             self._port = int(self.webserver.listen_port)
             self.log.info(f"Started listening on port: {self._port}")
