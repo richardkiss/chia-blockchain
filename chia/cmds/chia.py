@@ -28,7 +28,15 @@ from chia.cmds.start import start_cmd
 from chia.cmds.stop import stop_cmd
 from chia.cmds.wallet import wallet_cmd
 from chia.ssl.ssl_check import check_ssl
-from chia.util.default_root import DEFAULT_KEYS_ROOT_PATH, resolve_root_path
+from chia.util.default_root import (
+    DEFAULT_KEYS_ROOT_PATH,
+    cache_dir,
+    config_dir,
+    resolve_root_path,
+    runtime_dir,
+    state_root,
+    use_legacy_layout,
+)
 from chia.util.errors import KeychainCurrentPassphraseIsInvalid
 from chia.util.keychain import Keychain, set_keys_root_path
 
@@ -45,7 +53,7 @@ CONTEXT_SETTINGS = {
 )
 @click.option(
     "--root-path",
-    default=resolve_root_path(override=None),
+    default=lambda: resolve_root_path(override=None),
     help="Config file root",
     type=click.Path(),
     show_default=True,
@@ -63,9 +71,14 @@ def cli(
 ) -> None:
     from pathlib import Path
 
+    if ctx.get_parameter_source("root_path") is not click.core.ParameterSource.DEFAULT:
+        ctx.with_resource(use_legacy_layout())
     context = ChiaCliContext.set_default(ctx=ctx)
     context.root_path = Path(root_path)
     context.keys_root_path = Path(keys_root_path)
+
+    if ctx.invoked_subcommand == "paths":
+        return
 
     set_keys_root_path(Path(keys_root_path))
 
@@ -92,6 +105,19 @@ def cli(
             print(f"Failed to read passphrase: {e}")
 
     check_ssl(Path(root_path))
+
+
+@cli.command("paths", help="Show the directories for this Chia instance")
+@click.pass_context
+def paths_cmd(ctx: click.Context) -> None:
+    context = ChiaCliContext.set_default(ctx)
+    root = context.root_path
+    click.echo(f"Config:  {config_dir(root)}")
+    click.echo(f"Data:    {root}")
+    click.echo(f"Logs:    {state_root(root) / 'log'}")
+    click.echo(f"Cache:   {cache_dir(root)}")
+    click.echo(f"Runtime: {runtime_dir(root)}")
+    click.echo(f"Keys:    {context.keys_root_path}")
 
 
 @cli.command("version", help="Show chia version")
