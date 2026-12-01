@@ -224,7 +224,7 @@ def init(
     v1_db: bool = False,
 ) -> int | None:
     if create_certs is not None:
-        if root_path.exists():
+        if root_path.exists() or config_dir(root_path).exists():
             if os.path.isdir(create_certs):
                 ca_dir: Path = config_dir(root_path) / "ssl" / "ca"
                 if ca_dir.exists():
@@ -246,7 +246,7 @@ def init(
                     v1_db=v1_db,
                 )
                 == 0
-                and root_path.exists()
+                and config_dir(root_path).exists()
             ):
                 return init(create_certs, root_path, fix_ssl_permissions)
 
@@ -279,7 +279,7 @@ def chia_init(
         print(f"CHIA_ROOT is set to {chia_root}")
 
     print(f"Chia directory {root_path}")
-    if root_path.is_dir() and (config_dir(root_path) / "config.yaml").exists():
+    if (config_dir(root_path) / "config.yaml").exists():
         # This is reached if CHIA_ROOT is set, or if user has run chia init twice
         # before a new update.
         if testnet:
