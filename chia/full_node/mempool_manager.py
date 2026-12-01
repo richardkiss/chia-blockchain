@@ -41,6 +41,7 @@ from chia.types.generator_types import NewBlockGenerator
 from chia.types.mempool_inclusion_status import MempoolInclusionStatus
 from chia.types.mempool_item import BundleCoinSpend, MempoolItem, UnspentLineageInfo
 from chia.util.db_wrapper import SQLITE_INT_MAX
+from chia.util.default_root import state_root
 from chia.util.errors import Err, ValidationError
 from chia.util.path import path_from_root
 from chia.util.priority_thread_pool_executor import Executor
@@ -561,7 +562,7 @@ class MempoolManager:
             return
         try:
             height = self.peak.height if self.peak is not None else 0
-            mempool_dir = path_from_root(self.root_path, "mempool-log") / f"{height}"
+            mempool_dir = path_from_root(state_root(self.root_path), "mempool-log") / f"{height}"
             mempool_dir.mkdir(parents=True, exist_ok=True)
             with open(mempool_dir / f"{spend_name}.bundle", "wb+") as f:
                 f.write(bytes(spend_bundle))

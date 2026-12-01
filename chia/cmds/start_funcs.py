@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import asyncio
-import os
 import shutil
 import subprocess
 import sys
@@ -11,13 +10,13 @@ from typing import Any
 
 from chia.cmds.passphrase_funcs import get_current_passphrase
 from chia.daemon.client import DaemonProxy, connect_to_daemon_and_validate
+from chia.util.default_root import child_environment
 from chia.util.errors import KeychainMaxUnlockAttempts
 from chia.util.keychain import Keychain
 from chia.util.service_groups import services_for_groups
 
 
 def launch_start_daemon(root_path: Path) -> subprocess.Popen[bytes]:
-    os.environ["CHIA_ROOT"] = str(root_path)
     creationflags = 0
     if sys.platform == "win32":
         creationflags = subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW
@@ -38,6 +37,7 @@ def launch_start_daemon(root_path: Path) -> subprocess.Popen[bytes]:
         stdin=subprocess.DEVNULL,
         creationflags=creationflags,
         start_new_session=True,
+        env=child_environment(root_path),
     )
 
     return process

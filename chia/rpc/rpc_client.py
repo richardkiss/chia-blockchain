@@ -17,6 +17,7 @@ from chia.protocols.outbound_message import NodeType
 from chia.server.server import ssl_context_for_client
 from chia.server.ssl_context import private_ssl_ca_paths
 from chia.util.byte_types import hexstr_to_bytes
+from chia.util.default_root import ssl_path
 from chia.util.task_referencer import create_referenced_task
 
 
@@ -66,8 +67,8 @@ class RpcClient:
             assert net_config is not None
             scheme = "https"
             ca_crt_path, ca_key_path = private_ssl_ca_paths(root_path, net_config)
-            crt_path = root_path / net_config["daemon_ssl"]["private_crt"]
-            key_path = root_path / net_config["daemon_ssl"]["private_key"]
+            crt_path = ssl_path(root_path, net_config["daemon_ssl"]["private_crt"])
+            key_path = ssl_path(root_path, net_config["daemon_ssl"]["private_key"])
             ssl_context = ssl_context_for_client(ca_crt_path, ca_key_path, crt_path, key_path)
 
         timeout = 300

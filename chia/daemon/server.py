@@ -35,6 +35,7 @@ from chia.util.bech32m import encode_puzzle_hash
 from chia.util.chia_logging import initialize_service_logging
 from chia.util.chia_version import chia_short_version
 from chia.util.config import load_config
+from chia.util.default_root import child_environment, runtime_dir, ssl_path, state_root
 from chia.util.errors import KeychainCurrentPassphraseIsInvalid
 from chia.util.harvester_config import add_plot_directory
 from chia.util.json_util import dict_to_json_str
@@ -1413,18 +1414,16 @@ def pid_path_for_service(root_path: Path, service: str, id: str = "") -> Path:
     Generate a path for a PID file for the given service name.
     """
     pid_name = service.replace(" ", "-").replace("/", "-")
-    return root_path / "run" / f"{pid_name}{id}.pid"
+    return runtime_dir(root_path) / f"{pid_name}{id}.pid"
 
 
 def plotter_log_path(root_path: Path, id: str) -> Path:
-    return root_path / "plotter" / f"plotter_log_{id}.txt"
+    return state_root(root_path) / "plotter" / f"plotter_log_{id}.txt"
 
 
 def launch_plotter(
     root_path: Path, service_name: str, service_array: list[str], id: str
 ) -> tuple[subprocess.Popen[Any], Path]:
-    # we need to pass on the possibly altered CHIA_ROOT
-    os.environ["CHIA_ROOT"] = str(root_path)
     service_executable = executable_for_service(service_array[0])
 
     # Swap service name with name of executable
@@ -1454,6 +1453,7 @@ def launch_plotter(
             stdout=outfile,
             startupinfo=startupinfo,
             creationflags=creationflags,
+            env=child_environment(root_path),
         )
 
     pid_path = pid_path_for_service(root_path, service_name, id)
@@ -1470,14 +1470,6 @@ def launch_service(root_path: Path, service_command: str) -> tuple[subprocess.Po
     """
     Launch a child process.
     """
-    # set up CHIA_ROOT
-    # invoke correct script
-    # save away PID
-
-    # we need to pass on the possibly altered CHIA_ROOT
-    os.environ["CHIA_ROOT"] = str(root_path)
-
-    # Insert proper e
     service_array = service_command.split()
     service_executable = executable_for_service(service_array[0])
     service_array[0] = service_executable
@@ -1487,14 +1479,14 @@ def launch_service(root_path: Path, service_command: str) -> tuple[subprocess.Po
         startupinfo = subprocess.STARTUPINFO()
         startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
 
-    log.debug(f"Launching service {service_array} with CHIA_ROOT: {os.environ['CHIA_ROOT']}")
+    log.debug(f"Launching service {service_array} for Chia root {root_path}")
 
     # CREATE_NEW_PROCESS_GROUP allows graceful shutdown on windows, by CTRL_BREAK_EVENT signal
     if sys.platform == "win32" or sys.platform == "cygwin":
         creationflags = subprocess.CREATE_NEW_PROCESS_GROUP
     else:
         creationflags = 0
-    environ_copy = os.environ.copy()
+    environ_copy = child_environment(root_path)
     process = subprocess.Popen(
         service_array, shell=False, startupinfo=startupinfo, creationflags=creationflags, env=environ_copy
     )
@@ -1576,10 +1568,10 @@ async def async_run_daemon(root_path: Path, wait_for_unlock: bool = False) -> in
     config = load_config(root_path, "config.yaml")
     setproctitle("chia_daemon")
     initialize_service_logging("daemon", config, root_path=root_path)
-    crt_path = root_path / config["daemon_ssl"]["private_crt"]
-    key_path = root_path / config["daemon_ssl"]["private_key"]
-    ca_crt_path = root_path / config["private_ssl_ca"]["crt"]
-    ca_key_path = root_path / config["private_ssl_ca"]["key"]
+    crt_path = ssl_path(root_path, config["daemon_ssl"]["private_crt"])
+    key_path = ssl_path(root_path, config["daemon_ssl"]["private_key"])
+    ca_crt_path = ssl_path(root_path, config["private_ssl_ca"]["crt"])
+    ca_key_path = ssl_path(root_path, config["private_ssl_ca"]["key"])
     sys.stdout.flush()
     try:
         with Lockfile.create(daemon_launch_lock_path(root_path), timeout=1):

@@ -7,6 +7,7 @@ from logging import Logger
 from pathlib import Path
 
 from chia.util.config import load_config, traverse_dict
+from chia.util.default_root import ssl_path
 from chia.util.permissions import octal_mode_string, verify_file_permissions
 
 DEFAULT_PERMISSIONS_CERT_FILE: int = 0o644
@@ -74,7 +75,7 @@ def get_all_ssl_file_paths(root_path: Path) -> tuple[list[Path], list[Path]]:
         for paths, parsed_list in [(CERT_CONFIG_KEY_PATHS, all_certs), (KEY_CONFIG_KEY_PATHS, all_keys)]:
             for path in paths:
                 try:
-                    file = root_path / Path(traverse_dict(config, path))
+                    file = ssl_path(root_path, Path(traverse_dict(config, path)))
                     parsed_list.append(file)
                 except Exception as e:
                     print(

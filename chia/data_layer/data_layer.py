@@ -60,6 +60,7 @@ from chia.rpc.rpc_server import StateChangedProtocol, default_get_connections
 from chia.server.server import ChiaServer
 from chia.server.ws_connection import WSChiaConnection
 from chia.util.async_pool import Job, QueuedAsyncPool
+from chia.util.default_root import state_root
 from chia.util.path import path_from_root
 from chia.util.task_referencer import create_referenced_task
 from chia.wallet.puzzle_drivers import Solver
@@ -238,7 +239,7 @@ class DataLayer:
     async def manage(self) -> AsyncGenerator[None, None]:
         sql_log_path: Path | None = None
         if self.config.get("log_sqlite_cmds", False):
-            sql_log_path = path_from_root(self.root_path, "log/data_sql.log")
+            sql_log_path = path_from_root(state_root(self.root_path), "log/data_sql.log")
             self.log.info(f"logging SQL commands to {sql_log_path}")
         cache_capacity = self.config.get("merkle_blobs_cache_size", 1)
 

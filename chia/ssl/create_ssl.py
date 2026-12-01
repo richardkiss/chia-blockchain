@@ -14,6 +14,7 @@ from cryptography.hazmat.primitives.serialization import load_pem_private_key
 from cryptography.x509.oid import NameOID
 
 from chia.ssl.ssl_check import DEFAULT_PERMISSIONS_CERT_FILE, DEFAULT_PERMISSIONS_KEY_FILE
+from chia.util.default_root import config_dir
 
 _all_private_node_names: list[str] = [
     "full_node",
@@ -145,9 +146,9 @@ def create_all_ssl(
     overwrite: bool = True,
 ):
     # remove old key and crt
-    config_dir = root_path / "config"
-    old_key_path = config_dir / "trusted.key"
-    old_crt_path = config_dir / "trusted.crt"
+    config_directory = config_dir(root_path)
+    old_key_path = config_directory / "trusted.key"
+    old_crt_path = config_directory / "trusted.crt"
     if old_key_path.exists():
         print(f"Old key not needed anymore, deleting {old_key_path}")
         os.remove(old_key_path)
@@ -155,7 +156,7 @@ def create_all_ssl(
         print(f"Old crt not needed anymore, deleting {old_crt_path}")
         os.remove(old_crt_path)
 
-    ssl_dir = config_dir / "ssl"
+    ssl_dir = config_directory / "ssl"
     ca_dir = ssl_dir / "ca"
     ensure_ssl_dirs([ssl_dir, ca_dir])
 

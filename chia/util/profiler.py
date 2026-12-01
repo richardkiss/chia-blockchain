@@ -9,6 +9,7 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from datetime import datetime
 
+from chia.util.default_root import state_root
 from chia.util.path import path_from_root
 
 # to use the profiler, enable it config file, "enable_profiler"
@@ -26,7 +27,7 @@ from chia.util.path import path_from_root
 
 
 async def profile_task(root_path: pathlib.Path, service: str, log: logging.Logger) -> None:
-    profile_dir = path_from_root(root_path, f"profile-{service}")
+    profile_dir = path_from_root(state_root(root_path), f"profile-{service}")
     log.info("Starting profiler. saving to %s", profile_dir)
     profile_dir.mkdir(parents=True, exist_ok=True)
 
@@ -160,7 +161,9 @@ profiler.py <profile-directory> <first-slot> <last-slot>
 
 
 async def mem_profile_task(root_path: pathlib.Path, service: str, log: logging.Logger) -> None:
-    profile_dir = path_from_root(root_path, f"memory-profile-{service}") / datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    profile_dir = path_from_root(state_root(root_path), f"memory-profile-{service}") / datetime.now().strftime(
+        "%Y-%m-%d_%H-%M-%S"
+    )
     log.info("Starting memory profiler. saving to %s", profile_dir)
     profile_dir.mkdir(parents=True, exist_ok=True)
 

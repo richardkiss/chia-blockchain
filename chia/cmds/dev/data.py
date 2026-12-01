@@ -27,6 +27,7 @@ from chia.data_layer.data_store import DataStore, default_prefer_file_kv_blob_le
 from chia.data_layer.download_data import insert_from_delta_file
 from chia.util.chia_logging import initialize_logging
 from chia.util.config import load_config
+from chia.util.default_root import child_environment
 from chia.util.task_referencer import create_referenced_task
 from chia.wallet.wallet_request_types import DLHistory, DLTrackNew
 
@@ -260,11 +261,10 @@ class SyncTimeCommand:
             break
 
     async def run_chia(self, *args: str, check: bool = True, **kwargs: Any) -> RunResult:
-        env = os.environ.copy()
+        env = child_environment(self.context.root_path)
         venv_path = Path(sysconfig.get_path("scripts"))
         env["PATH"] = os.pathsep.join([os.fspath(venv_path), env["PATH"]])
         env["CHIA_DATA_LAYER_STOP_AFTER_GENERATION"] = str(self.generation_limit)
-        env["CHIA_ROOT"] = os.fspath(self.context.root_path)
         env["CHIA_KEYS_ROOT"] = os.fspath(self.context.keys_root_path)
 
         process = await asyncio.create_subprocess_exec(

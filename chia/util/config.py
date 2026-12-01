@@ -17,6 +17,7 @@ from typing import Any, Literal, cast
 import importlib_resources
 import yaml
 
+from chia.util.default_root import config_dir
 from chia.util.lock import Lockfile
 
 log = logging.getLogger(__name__)
@@ -46,7 +47,7 @@ def config_path_for_filename(root_path: Path, filename: str | Path) -> Path:
     path_filename = Path(filename)
     if path_filename.is_absolute():
         return path_filename
-    return root_path / "config" / filename
+    return config_dir(root_path) / filename
 
 
 @contextlib.contextmanager

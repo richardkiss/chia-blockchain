@@ -28,6 +28,7 @@ from chia.util.config import (
     unflatten_properties,
 )
 from chia.util.db_version import set_db_version
+from chia.util.default_root import config_dir
 from chia.util.keychain import Keychain
 from chia.util.path import path_from_root
 from chia.wallet.derive_keys import (
@@ -225,7 +226,7 @@ def init(
     if create_certs is not None:
         if root_path.exists():
             if os.path.isdir(create_certs):
-                ca_dir: Path = root_path / "config/ssl/ca"
+                ca_dir: Path = config_dir(root_path) / "ssl" / "ca"
                 if ca_dir.exists():
                     print(f"Deleting your OLD CA in {ca_dir}")
                     shutil.rmtree(ca_dir)
@@ -278,7 +279,7 @@ def chia_init(
         print(f"CHIA_ROOT is set to {chia_root}")
 
     print(f"Chia directory {root_path}")
-    if root_path.is_dir() and Path(root_path / "config" / "config.yaml").exists():
+    if root_path.is_dir() and (config_dir(root_path) / "config.yaml").exists():
         # This is reached if CHIA_ROOT is set, or if user has run chia init twice
         # before a new update.
         if testnet:

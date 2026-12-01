@@ -7,6 +7,8 @@ from typing import final
 
 from filelock import BaseFileLock, FileLock, Timeout
 
+from chia.util.default_root import runtime_dir
+
 
 class LockfileError(Exception):
     pass
@@ -51,4 +53,4 @@ def service_launch_lock_path(root_path: Path, service: str) -> Path:
     A path that is locked when a service is running.
     """
     service_name = service.replace(" ", "-").replace("/", "-")
-    return root_path / "run" / service_name
+    return runtime_dir(root_path) / service_name

@@ -22,6 +22,7 @@ from chia.init.init_funcs import check_keys
 from chia.server.server import ssl_context_for_client
 from chia.util.byte_types import hexstr_to_bytes
 from chia.util.config import load_config
+from chia.util.default_root import ssl_path
 from chia.util.errors import (
     KeychainIsEmpty,
     KeychainIsLocked,
@@ -471,10 +472,10 @@ async def connect_to_keychain_and_validate(
     """
     try:
         net_config = load_config(root_path, "config.yaml")
-        crt_path = root_path / net_config["daemon_ssl"]["private_crt"]
-        key_path = root_path / net_config["daemon_ssl"]["private_key"]
-        ca_crt_path = root_path / net_config["private_ssl_ca"]["crt"]
-        ca_key_path = root_path / net_config["private_ssl_ca"]["key"]
+        crt_path = ssl_path(root_path, net_config["daemon_ssl"]["private_crt"])
+        key_path = ssl_path(root_path, net_config["daemon_ssl"]["private_key"])
+        ca_crt_path = ssl_path(root_path, net_config["private_ssl_ca"]["crt"])
+        ca_key_path = ssl_path(root_path, net_config["private_ssl_ca"]["key"])
         ssl_context = ssl_context_for_client(ca_crt_path, ca_key_path, crt_path, key_path, log=log)
         daemon_heartbeat = net_config.get("daemon_heartbeat", 300)
         connection = await connect_to_keychain(
