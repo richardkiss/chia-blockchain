@@ -36,6 +36,7 @@ from chia.types.peer_info import PeerInfo
 from chia.util.byte_types import hexstr_to_bytes
 from chia.util.chia_logging import default_log_level, set_log_level
 from chia.util.config import str2bool
+from chia.util.default_root import ssl_path
 from chia.util.json_util import dict_to_json_str
 from chia.util.network import WebServer, resolve
 from chia.util.task_referencer import create_referenced_task
@@ -178,10 +179,10 @@ class RpcServer(Generic[_T_RpcApiProtocol]):
         service_config: dict[str, Any],
         prefer_ipv6: bool,
     ) -> RpcServer[_T_RpcApiProtocol]:
-        crt_path = root_path / net_config["daemon_ssl"]["private_crt"]
-        key_path = root_path / net_config["daemon_ssl"]["private_key"]
-        ca_cert_path = root_path / net_config["private_ssl_ca"]["crt"]
-        ca_key_path = root_path / net_config["private_ssl_ca"]["key"]
+        crt_path = ssl_path(root_path, net_config["daemon_ssl"]["private_crt"])
+        key_path = ssl_path(root_path, net_config["daemon_ssl"]["private_key"])
+        ca_cert_path = ssl_path(root_path, net_config["private_ssl_ca"]["crt"])
+        ca_key_path = ssl_path(root_path, net_config["private_ssl_ca"]["key"])
         daemon_heartbeat = net_config.get("daemon_heartbeat", 300)
         ssl_context = ssl_context_for_server(ca_cert_path, ca_key_path, crt_path, key_path, log=log)
         ssl_client_context = ssl_context_for_client(ca_cert_path, ca_key_path, crt_path, key_path, log=log)

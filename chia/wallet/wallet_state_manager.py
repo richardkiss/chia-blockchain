@@ -38,6 +38,7 @@ from chia.types.mempool_inclusion_status import MempoolInclusionStatus
 from chia.util.bech32m import encode_puzzle_hash
 from chia.util.db_synchronous import db_synchronous_on
 from chia.util.db_wrapper import DBWrapper2, PurposefulAbort
+from chia.util.default_root import state_root
 from chia.util.errors import Err
 from chia.util.hash import std_hash
 from chia.util.lru_cache import LRUCache
@@ -231,7 +232,7 @@ class WalletStateManager:
         self.log.debug(f"Starting in db path: {db_path}")
         sql_log_path: Path | None = None
         if self.config.get("log_sqlite_cmds", False):
-            sql_log_path = path_from_root(self.root_path, "log/wallet_sql.log")
+            sql_log_path = path_from_root(state_root(self.root_path), "log/wallet_sql.log")
             self.log.info(f"logging SQL commands to {sql_log_path}")
 
         self.db_wrapper = await DBWrapper2.create(

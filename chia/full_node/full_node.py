@@ -108,6 +108,7 @@ from chia.util.cpu import available_logical_cores
 from chia.util.db_synchronous import db_synchronous_on
 from chia.util.db_version import lookup_db_version, set_db_version_async
 from chia.util.db_wrapper import DBWrapper2, manage_connection
+from chia.util.default_root import state_root
 from chia.util.errors import ConsensusError, Err, TimestampError, ValidationError
 from chia.util.inline_executor import InlineExecutor
 from chia.util.limited_semaphore import LimitedSemaphore
@@ -284,7 +285,7 @@ class FullNode:
         with contextlib.ExitStack() as exit_stack:
             sql_log_file: TextIO | None = None
             if self.config.get("log_sqlite_cmds", False):
-                sql_log_path = path_from_root(self.root_path, "log/sql.log")
+                sql_log_path = path_from_root(state_root(self.root_path), "log/sql.log")
                 self.log.info(f"logging SQL commands to {sql_log_path}")
                 sql_log_file = exit_stack.enter_context(sql_log_path.open("a", encoding="utf-8"))
 
@@ -384,7 +385,7 @@ class FullNode:
                 if self.profile_block_validation:  # pragma: no cover
                     # this is not covered by any unit tests as it's essentially test code
                     # itself. It's exercised manually when investigating performance issues
-                    profile_dir = path_from_root(self.root_path, "block-validation-profile")
+                    profile_dir = path_from_root(state_root(self.root_path), "block-validation-profile")
                     profile_dir.mkdir(parents=True, exist_ok=True)
 
                 if self.config.get("enable_memory_profiler", False):
@@ -2551,7 +2552,7 @@ class FullNode:
         # itself. It's exercised manually when investigating performance issues
         if validation_time > 2 and pr is not None:  # pragma: no cover
             pr.create_stats()
-            profile_dir = path_from_root(self.root_path, "block-validation-profile")
+            profile_dir = path_from_root(state_root(self.root_path), "block-validation-profile")
             pr.dump_stats(profile_dir / f"{block.height}-{validation_time:0.1f}.profile")
 
         # This code path is reached if added == ADDED_AS_ORPHAN or NEW_TIP
@@ -3199,7 +3200,9 @@ class FullNode:
 
         if log_mempool_mode == "true":
             try:
-                mempool_dir = path_from_root(self.root_path, "mempool-log") / f"{self.blockchain.get_peak_height()}"
+                mempool_dir = (
+                    path_from_root(state_root(self.root_path), "mempool-log") / f"{self.blockchain.get_peak_height()}"
+                )
                 mempool_dir.mkdir(parents=True, exist_ok=True)
                 with open(mempool_dir / f"{spend_name}.bundle", "wb+") as f:
                     f.write(bytes(transaction))

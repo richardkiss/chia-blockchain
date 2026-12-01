@@ -24,6 +24,7 @@ from chia.plotting.util import (
     get_plot_filenames,
 )
 from chia.util.batches import to_batches
+from chia.util.default_root import cache_dir
 
 log = logging.getLogger(__name__)
 
@@ -72,7 +73,7 @@ class PlotManager:
         # previous cache file formats needs to be reset
         # When user downgrades harvester, it looks 'plot_manager.dat` while
         # latest harvester reads/writes 'plot_manager_v2.dat`
-        self.cache = Cache(self.root_path.resolve() / "cache" / "plot_manager_v2.dat")
+        self.cache = Cache(cache_dir(self.root_path) / "plot_manager_v2.dat")
         self.match_str = match_str
         self.open_no_key_filenames = open_no_key_filenames
         self.last_refresh_time = 0

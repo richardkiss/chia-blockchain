@@ -11,6 +11,7 @@ from typing import Any
 import aiohttp
 from chia_rs.sized_ints import uint32
 
+from chia.util.default_root import ssl_path
 from chia.util.json_util import dict_to_json_str
 from chia.util.task_referencer import create_referenced_task
 from chia.util.ws_message import WsRpcMessage, create_payload_dict
@@ -206,10 +207,10 @@ async def connect_to_daemon_and_validate(
     try:
         daemon_max_message_size = config.get("daemon_max_message_size", 50 * 1000 * 1000)
         daemon_heartbeat = config.get("daemon_heartbeat", 300)
-        crt_path = root_path / config["daemon_ssl"]["private_crt"]
-        key_path = root_path / config["daemon_ssl"]["private_key"]
-        ca_crt_path = root_path / config["private_ssl_ca"]["crt"]
-        ca_key_path = root_path / config["private_ssl_ca"]["key"]
+        crt_path = ssl_path(root_path, config["daemon_ssl"]["private_crt"])
+        key_path = ssl_path(root_path, config["daemon_ssl"]["private_key"])
+        ca_crt_path = ssl_path(root_path, config["private_ssl_ca"]["crt"])
+        ca_key_path = ssl_path(root_path, config["private_ssl_ca"]["key"])
         ssl_context = ssl_context_for_client(ca_crt_path, ca_key_path, crt_path, key_path)
         connection = await connect_to_daemon(
             config["self_hostname"],
