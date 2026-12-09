@@ -12,9 +12,11 @@ from chia_rs import (
     AugSchemeMPL,
     BlockBuilder,
     CoinSpend,
+    ConsensusConstants,
     FullBlock,
     G1Element,
     G2Element,
+    InternedBlockBuilder,
     SpendBundle,
     SpendBundleConditions,
     get_flags_for_height_and_constants,
@@ -3605,6 +3607,49 @@ def test_block_atom_and_pair_limits(old: bool, limit: str) -> None:
     assert generator is not None
     # 3 * per_item == block_limit, so 3 items fit and the rest are skipped.
     assert len(generator.removals) == 3
+
+
+@pytest.mark.parametrize("num_items", [2, 3], ids=["final_flush", "intermediate_flush"])
+def test_interned_builder_finalizes_after_batch_error(monkeypatch: pytest.MonkeyPatch, num_items: int) -> None:
+    max_cost = test_constants.MAX_BLOCK_COST_CLVM
+    mempool = Mempool(
+        MempoolInfo(CLVMCost(uint64(max_cost * 10)), FeeRate(uint64(1_000_000)), CLVMCost(max_cost)),
+        create_bitcoin_fee_estimator(max_cost),
+    )
+    coins = [make_coin(i) for i in range(num_items)]
+    for i, coin in enumerate(coins):
+        assert mempool.add_to_pool(mk_item([coin], cost=1_000_000, fee=100 - i)).error is None
+
+    attempts = 0
+
+    class Builder:
+        def __init__(self, constants: ConsensusConstants) -> None:
+            self.builder = InternedBlockBuilder(constants)
+
+        def add_spend_bundles(self, bundles: list[SpendBundle], cost: uint64) -> tuple[bool, bool]:
+            nonlocal attempts
+            attempts += 1
+            if attempts == 2:
+                raise ValueError("injected batch failure")
+            return self.builder.add_spend_bundles(bundles, cost)
+
+        def cost(self) -> int:
+            return self.builder.cost()
+
+        def finalize(self) -> tuple[bytes, G2Element, int]:
+            return self.builder.finalize()
+
+    monkeypatch.setattr("chia.full_node.mempool.MAX_SPENDS_PER_BATCH", 1)
+    monkeypatch.setattr("chia.full_node.mempool.InternedBlockBuilder", Builder)
+    generator = mempool.create_block_generator2(
+        test_constants,
+        test_constants.HARD_FORK2_HEIGHT,
+        30.0,
+        minimum_fee_per_cost=uint64(0),
+    )
+    assert attempts == 2
+    assert generator is not None
+    assert generator.removals == [coins[0]]
 
 
 def test_block_atom_saturation_stops_scanning(monkeypatch: pytest.MonkeyPatch) -> None:
