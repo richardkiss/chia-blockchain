@@ -933,7 +933,14 @@ class Mempool:
                 if block_cost + item.conds.cost - cost_saving > constants.MAX_BLOCK_COST_CLVM or (
                     len(batch_transactions) > 0 and batch_spends + len(unique_coin_spends) > MAX_SPENDS_PER_BATCH
                 ):
-                    added, done = builder.add_spend_bundles(batch_transactions, uint64(batch_cost))
+                    try:
+                        added, done = builder.add_spend_bundles(batch_transactions, uint64(batch_cost))
+                    except ValueError:
+                        if not interned:
+                            raise
+                        log.warning("Block builder rejected a pending batch; finalizing accepted spends", exc_info=True)
+                        batch_transactions.clear()
+                        break
 
                     block_cost = builder.cost()
                     if added:
@@ -1022,7 +1029,13 @@ class Mempool:
                 continue
 
         if len(batch_transactions) > 0:
-            added, _ = builder.add_spend_bundles(batch_transactions, uint64(batch_cost))
+            try:
+                added, _ = builder.add_spend_bundles(batch_transactions, uint64(batch_cost))
+            except ValueError:
+                if not interned:
+                    raise
+                log.warning("Block builder rejected the final batch; finalizing accepted spends", exc_info=True)
+                added = False
             log.info(f"trying to add residual batch: {len(batch_transactions)} batch cost: {batch_cost} added: {added}")
 
             if added:
