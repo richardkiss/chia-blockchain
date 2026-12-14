@@ -1373,8 +1373,8 @@ typing-extensions = "*"
 [package.source]
 type = "git"
 url = "https://github.com/Chia-Network/chia_rs.git"
-reference = "6de640720173af9cb8ba1ed0035c8166ec6f9024"
-resolved_reference = "6de640720173af9cb8ba1ed0035c8166ec6f9024"
+reference = "913db0ebdcee3b73e6efe7886bd4c198b2cc5b5e"
+resolved_reference = "913db0ebdcee3b73e6efe7886bd4c198b2cc5b5e"
 subdirectory = "wheel"
 
 [[package]]
@@ -5296,4 +5296,4 @@ upnp = ["miniupnpc"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11, <4"
-content-hash = "869b077d3ddfe1e84e5c837df2c7e0d767549337bff858fbdedada78ba15f956"
+content-hash = "d9763b564580fed448a598afb335118e5c75e987df0fa0c3124f6db175e63a74"
