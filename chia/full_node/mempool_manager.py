@@ -974,6 +974,15 @@ class MempoolManager:
             return item.to_spend_bundle()
         return None
 
+    def get_annex_item(self, bundle_hash: bytes32) -> MempoolItem | None:
+        item = self._conflict_cache.get(bundle_hash)
+        if item is not None and any(spend.supports_fast_forward for spend in item.bundle_coin_spends.values()):
+            return item
+        return None
+
+    def get_annex_item_ids(self) -> list[bytes32]:
+        return [name for name in self._conflict_cache.item_ids() if self.get_annex_item(name) is not None]
+
     def get_mempool_item(self, bundle_hash: bytes32, include_pending: bool = False) -> MempoolItem | None:
         """
         Returns the MempoolItem in the mempool that matches the provided spend bundle hash (id)
