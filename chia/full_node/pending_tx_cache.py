@@ -19,6 +19,9 @@ class ConflictTxCache:
     def get(self, bundle_name: bytes32) -> MempoolItem | None:
         return self._txs.get(bundle_name, None)
 
+    def item_ids(self) -> tuple[bytes32, ...]:
+        return tuple(self._txs)
+
     def add(self, item: MempoolItem) -> None:
         """
         Adds SpendBundles that have failed to be added to the pool in potential tx set.

@@ -134,6 +134,8 @@ class FullNodeRpcApi:
             "/get_puzzle_and_solution": self.get_puzzle_and_solution,
             # Mempool
             "/get_all_mempool_tx_ids": self.get_all_mempool_tx_ids,
+            "/get_annex_tx_ids": self.get_annex_tx_ids,
+            "/get_annex_item": self.get_annex_item,
             "/get_all_mempool_items": self.get_all_mempool_items,
             "/get_mempool_item_by_tx_id": self.get_mempool_item_by_tx_id,
             "/get_mempool_items_by_coin_name": self.get_mempool_items_by_coin_name,
@@ -973,6 +975,20 @@ class FullNodeRpcApi:
 
     async def get_aggsig_additional_data(self, _: dict[str, Any]) -> EndpointResult:
         return {"additional_data": self.service.constants.AGG_SIG_ME_ADDITIONAL_DATA.hex()}
+
+    async def get_annex_tx_ids(self, _: dict[str, Any]) -> EndpointResult:
+        if not self.service.config.get("enable_annex_rpc", False):
+            return {"tx_ids": []}
+        return {"tx_ids": self.service.mempool_manager.get_annex_item_ids()}
+
+    async def get_annex_item(self, request: dict[str, Any]) -> EndpointResult:
+        if not self.service.config.get("enable_annex_rpc", False):
+            return {"spend_bundle": None}
+        if "tx_id" not in request:
+            raise RpcError.simple(RpcErrorCodes.NO_TX_ID_IN_REQUEST, "No tx_id in request")
+        tx_id = bytes32.from_hexstr(request["tx_id"])
+        item = self.service.mempool_manager.get_annex_item(tx_id)
+        return {"spend_bundle": item.to_spend_bundle() if item is not None else None}
 
     async def get_all_mempool_tx_ids(self, _: dict[str, Any]) -> EndpointResult:
         ids = list(self.service.mempool_manager.mempool.all_item_ids())

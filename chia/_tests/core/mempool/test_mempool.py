@@ -138,6 +138,29 @@ def make_item(
     )
 
 
+def test_annex_view_uses_bounded_conflict_cache() -> None:
+    from chia.full_node.mempool_manager import MempoolManager
+
+    manager = object.__new__(MempoolManager)
+    manager._conflict_cache = ConflictTxCache(160, 2)
+    first, ordinary, last = (make_item(index) for index in (1, 2, 3))
+    for item in (first, last):
+        coin = Coin(item.name, IDENTITY_PUZZLE_HASH, uint64(1))
+        spend = CoinSpend(coin, SerializedProgram.to(1), SerializedProgram.to([]))
+        lineage = UnspentLineageInfo(coin.name(), coin.parent_coin_info, bytes32.zeros)
+        item.bundle_coin_spends[coin.name()] = BundleCoinSpend(spend, False, [], uint64(80), lineage)
+    manager._conflict_cache.add(first)
+    manager._conflict_cache.add(ordinary)
+    assert manager.get_annex_item_ids() == [first.name]
+    assert manager.get_annex_item(ordinary.name) is None
+    manager._conflict_cache.add(last)
+    assert manager.get_annex_item(first.name) is None
+    assert manager.get_annex_item_ids() == [last.name]
+    assert manager.get_annex_item(last.name) is last
+    assert set(manager._conflict_cache.drain()) == {ordinary.name, last.name}
+    assert manager.get_annex_item_ids() == []
+
+
 class TestConflictTxCache:
     def test_recall(self) -> None:
         c = ConflictTxCache(100)
